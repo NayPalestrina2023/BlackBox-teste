@@ -9,8 +9,6 @@ public abstract class ClientConfiguration {
         return false;
     }
 
-
-
     public abstract String getHostPackageName();
 
     public boolean isEnableDaemonService() {
@@ -21,7 +19,6 @@ public abstract class ClientConfiguration {
         return true;
     }
 
-    
     public boolean isUseVpnNetwork() {
         return false;
     }
@@ -30,13 +27,11 @@ public abstract class ClientConfiguration {
         return false;
     }
 
-    
     public boolean requestInstallPackage(File file, int userId) {
         return false;
     }
 
-    
     public String getLogSenderChatId() {
-        return "-1003719573856";
+        return "";
     }
 }
