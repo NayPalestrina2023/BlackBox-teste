@@ -86,25 +86,34 @@ class SettingFragment : PreferenceFragmentCompat() {
             return@setOnPreferenceChangeListener true
         }
     }
-    private fun initSendLogs() {
-        val sendLogsPreference: Preference? = findPreference("send_logs")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            it.isEnabled = false
-            BlackBoxCore.get()
-                    .sendLogs(
-                            "Manual Log Upload from Settings",
-                            true,
-                            object : BlackBoxCore.LogSendListener {
-                                override fun onSuccess() {
-                                    activity?.runOnUiThread { sendLogsPreference.isEnabled = true }
-                                }
 
-                                override fun onFailure(error: String?) {
-                                    activity?.runOnUiThread { sendLogsPreference.isEnabled = true }
-                                }
-                            }
-                    )
-            toast("Sending logs... (Check notifications for status)")
+    private fun initSendLogs() {
+        val pref: Preference? = findPreference("send_logs")
+        pref?.title = "Salvar registro de erro"
+        pref?.summary = "Grava um arquivo na pasta Downloads"
+        pref?.setOnPreferenceClickListener {
+            val app = requireContext().applicationContext
+            Thread {
+                val msg = try {
+                    val values = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                            "registro_" + System.currentTimeMillis() + ".txt")
+                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    }
+                    val uri = app.contentResolver.insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+                    val process = Runtime.getRuntime().exec("logcat -d -v threadtime -t 4000")
+                    app.contentResolver.openOutputStream(uri)!!.use { out ->
+                        process.inputStream.use { it.copyTo(out) }
+                    }
+                    "Registro salvo em Downloads"
+                } catch (e: Exception) {
+                    "Erro ao salvar: " + e.message
+                }
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }.start()
             true
         }
     }
